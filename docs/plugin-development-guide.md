@@ -123,13 +123,14 @@ name = "easybot-hello-adapter"        # 入口可执行文件名 = 宿主 spawn 
 path = "src/main.rs"
 
 [dependencies]
-easybot-plugin-sdk = { git = "https://github.com/EasyIndie/EasyBot", tag = "v0.0.42", package = "easybot-plugin-sdk" }
+easybot-plugin-sdk = { git = "https://github.com/EasyIndie/EasyBot", tag = "v0.0.52", package = "easybot-plugin-sdk" }
 serde_json = "1"
 tracing = "0.1"
 
 [dev-dependencies]
-easybot-plugin-sdk = { git = ".../EasyBot", tag = "v0.0.42", package = "easybot-plugin-sdk", features = ["testing"] }
+easybot-plugin-sdk = { git = ".../EasyBot", tag = "v0.0.52", package = "easybot-plugin-sdk", features = ["testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+easybot-adapter-kit = { git = "https://github.com/EasyIndie/EasyBot", tag = "v0.0.52", package = "easybot-adapter-kit" }
 
 [profile.release]
 opt-level = 3
@@ -140,7 +141,8 @@ strip = "symbols"
 
 要点：
 
-- **SDK 走 git tag 依赖**（`git = ... + tag = "v0.0.42"`）：插件作者端**无需 clone 主仓库**，cargo 自动拉取；tag 固定版本保证 ABI 一致。**不要**用 crates.io（SDK 尚未发布）。
+- **SDK 走 git tag 依赖**（`git = ... + tag = "v0.0.52"`）：插件作者端**无需 clone 主仓库**，cargo 自动拉取；tag 固定版本保证 ABI 一致。**不要**用 crates.io（SDK 尚未发布）。
+- **`easybot-adapter-kit`（仅 dev-dependencies）**：`tests/conformance.rs` 用它的共享契约断言（`conformance::run_all`）。
 - **`testing` feature 只放 `[dev-dependencies]`**：`PluginTestHost` 是测试宿主，绝不能进插件产物本体。
 - **`[[bin]]`**：入口可执行文件名即宿主 spawn 的名字，须与 `plugin.yaml` 的 `command` 一致。
 
@@ -325,12 +327,17 @@ async fn lifecycle_and_send_roundtrip() {
 ### 5.3 跑法
 
 ```bash
-cargo test    # 单元 + PluginTestHost + ProcessPluginTestHost，全部离线
+cargo test                         # 单元 + PluginTestHost + ProcessPluginTestHost + conformance，全部离线
+cargo test --test conformance      # 只跑共享契约（发布门禁，E7）
 ```
 
 > `tests/process_test.rs` 用 `ProcessPluginTestHost` 把插件作为**真实子进程**启动，
 > 走完整 stdio 协议（最贴近生产路径）。cargo 会自动提供 `CARGO_BIN_EXE_easybot-hello-adapter`，
 > 无需手动找产物路径。
+>
+> `tests/conformance.rs` 跑 `easybot_adapter_kit::conformance::run_all`（身份/能力声明/
+> 初始状态/init 幂等/disconnect 幂等/retry_transport 安全 等）；CI 的
+> `conformance` job 不通过**不得发布**。已安装插件可用 `easybot plugin conformance <name>` 本地复跑（`--write` 写 `conformance.json` 证据）。
 
 ---
 
@@ -492,16 +499,21 @@ easybot-plugin-sign gen-keypair          # 产出 PUBLISHER_PRIVATE_KEY + PUBLIC
 
 # 3. 打 tag 推送
 git tag v0.1.0 && git push origin v0.1.0
-# plugin-publish.yml 自动：6-target 交叉编译 → gitleaks 扫密钥 → ed25519 签名
-# → 组装 easybot-plugin.json → 发 GitHub Release
+# plugin-publish.yml 自动：conformance 契约门禁 → 6-target 交叉编译（矩阵与 targets.json
+# 对齐，可用 workflow_dispatch.inputs.targets 裁剪）→ 4 个原生 runner 的 native smoke
+# → gitleaks 扫密钥 → ed25519 签名 → 组装 easybot-plugin.json
+# → 产出全平台离线 Bundle（{name}-{version}-bundle.zip）→ 发 GitHub Release
 
-# 4. 用户侧安装
+# 4. 用户侧安装（在线市场 或 离线 Bundle）
 easybot plugin install EasyIndie/easybot-hello-adapter
+easybot plugin install easybot-hello-adapter --file easybot-hello-adapter-0.3.0-bundle.zip
 ```
 
 关键点：
 
-- **签名对象 = 产物字节本身**（`.so/.dylib/.dll`）；元数据被 sha256 间接锚定。安装后 + 启动加载时**双时点验签**。
+- **发布门禁**：`tests/conformance.rs` + `targets.json`（平台矩阵单一真值：模板默认 6 个，作者可删条目裁剪；主仓与模板一致由测试守）。
+- **签名对象 = 产物字节本身**；元数据被 sha256 间接锚定。安装后 + 启动加载时**双时点验签**。
+- **离线分发**：除 6 个单平台产物外，Release 还附带 `{name}-{version}-bundle.zip`（清单签名 + 逐平台产物），供内网/离线 `plugin install --file`（只解当前平台、zip-slip 防护、不绕过发布者信任）。
 - **签名 ≠ 安全**：ed25519 只证"作者 + 完整性"，不证代码无害。插件无沙箱，以宿主权限运行——生产隔离用容器化兜底。详见主仓 `docs/SECURITY.md`。
 - **首次安装信任**：发布者不在宿主信任列表时，客户端会要求确认；`--yes` 不自动加入 `.trust`（显式 `easybot plugin trust <publisher> --public-key <k>` 才加入）。
 
