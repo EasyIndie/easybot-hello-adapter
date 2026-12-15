@@ -176,7 +176,8 @@ impl PlatformAdapter for HelloAdapter {
 
     fn runtime_config(&self) -> AdapterRuntimeConfig {
         AdapterRuntimeConfig {
-            enabled: true,
+            // init 之前必须为 false（conformance 契约）；init 后 state 离开 Created 即 enabled
+            enabled: self.state != AdapterState::Created,
             token_configured: false,
             extra: serde_json::Value::Null,
         }
@@ -185,10 +186,17 @@ impl PlatformAdapter for HelloAdapter {
     fn status_summary(&self) -> AdapterStatusSummary {
         AdapterStatusSummary {
             platform: self.platform_name().to_string(),
+            // 多实例（RFC-0002）：由 AdapterManager 用 bots.yaml 的 id 回填；单实例为 None
+            bot_id: None,
             display_name: self.display_name().to_string(),
             state: self.state.clone(),
             connected: self.state == AdapterState::Connected,
-            health: None,
+            // 前端依赖 health 非 None：未连接时语义必须是 Down（conformance 契约）
+            health: Some(if self.state == AdapterState::Connected {
+                HealthStatus::Healthy
+            } else {
+                HealthStatus::Down
+            }),
             last_error: None,
             uptime: None,
             messages_in: 0,
