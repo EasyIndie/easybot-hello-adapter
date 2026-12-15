@@ -18,6 +18,8 @@ jobs:
           ref: main
           path: eb
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
       - name: Install easybot-plugin-sign (v0.0.55)
         run: cargo install --git https://github.com/EasyIndie/EasyBot --tag v0.0.55 --locked easybot-plugin-sign
       - name: Sign examples/rule-plugin
