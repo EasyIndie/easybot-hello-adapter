@@ -4,7 +4,7 @@ EasyBot 官方插件**入门样例**（echo 适配器）——一个最小可跑
 
 > 插件命名规则：官方插件统一 `easybot-xxx` 前缀，且同一个名字贯穿仓库名 / package name / 可执行产物 / `plugin.yaml` 的 `name` 与 `command` / `platform_name()`。
 
-> **SDK 版本要求**：本样例依赖 `easybot-plugin-sdk` 的 **`v0.0.53`**（进程外插件 `run_plugin!`
+> **SDK 版本要求**：本样例依赖 `easybot-plugin-sdk` 的 **`v0.0.54`**（进程外插件 `run_plugin!`
 > 自该版本引入）。首次 `cargo build` 需能访问该 tag；`Cargo.lock` 未提交，首次构建后会自动生成。
 
 ## 这是什么

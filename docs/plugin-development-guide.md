@@ -123,14 +123,14 @@ name = "easybot-hello-adapter"        # 入口可执行文件名 = 宿主 spawn 
 path = "src/main.rs"
 
 [dependencies]
-easybot-plugin-sdk = { git = "https://github.com/EasyIndie/EasyBot", tag = "v0.0.53", package = "easybot-plugin-sdk" }
+easybot-plugin-sdk = { git = "https://github.com/EasyIndie/EasyBot", tag = "v0.0.54", package = "easybot-plugin-sdk" }
 serde_json = "1"
 tracing = "0.1"
 
 [dev-dependencies]
-easybot-plugin-sdk = { git = ".../EasyBot", tag = "v0.0.53", package = "easybot-plugin-sdk", features = ["testing"] }
+easybot-plugin-sdk = { git = ".../EasyBot", tag = "v0.0.54", package = "easybot-plugin-sdk", features = ["testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
-easybot-adapter-kit = { git = "https://github.com/EasyIndie/EasyBot", tag = "v0.0.53", package = "easybot-adapter-kit" }
+easybot-adapter-kit = { git = "https://github.com/EasyIndie/EasyBot", tag = "v0.0.54", package = "easybot-adapter-kit" }
 
 [profile.release]
 opt-level = 3
@@ -141,7 +141,7 @@ strip = "symbols"
 
 要点：
 
-- **SDK 走 git tag 依赖**（`git = ... + tag = "v0.0.53"`）：插件作者端**无需 clone 主仓库**，cargo 自动拉取；tag 固定版本保证 ABI 一致。**不要**用 crates.io（SDK 尚未发布）。
+- **SDK 走 git tag 依赖**（`git = ... + tag = "v0.0.54"`）：插件作者端**无需 clone 主仓库**，cargo 自动拉取；tag 固定版本保证 ABI 一致。**不要**用 crates.io（SDK 尚未发布）。
 - **`easybot-adapter-kit`（仅 dev-dependencies）**：`tests/conformance.rs` 用它的共享契约断言（`conformance::run_all`）。
 - **`testing` feature 只放 `[dev-dependencies]`**：`PluginTestHost` 是测试宿主，绝不能进插件产物本体。
 - **`[[bin]]`**：入口可执行文件名即宿主 spawn 的名字，须与 `plugin.yaml` 的 `command` 一致。
